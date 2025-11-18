@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Fully Advanced Interactive Periodic Table</title>
+  <style>
+    :root {
+      --bg: #0d1b2a;
+      --card: #112e4a;
+      --accent: #1b4965;
+      --text: #e0e1dd;
+      --hover: #3a506b;
+      --transition: 0.3s ease;
+    }
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Segoe UI', Tahoma, sans-serif;
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+    }
+    header {
+      padding: 1rem;
+      text-align: center;
+      background: var(--card);
+      box-shadow: 0 3px 8px rgba(0,0,0,0.5);
+    }
+    header h1 {
+      margin-bottom: 0.5rem;
+      font-size: 2rem;
+    }
+    .controls {
+      margin-top: 0.5rem;
+    }
+    .controls input,
+    .controls select {
+      padding: 0.5rem;
+      border: none;
+      border-radius: 6px;
+      font-size: 1rem;
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid #335b8e;
+      transition: border-color var(--transition);
+    }
+    .controls input:focus,
+    .controls select:focus {
+      border-color: var(--accent);
+      outline: none;
+    }
+
+    main {
+      flex: 1;
+      padding: 1rem;
+    }
+    .ptable {
+      display: grid;
+      grid-template-columns: repeat(18, 1fr);
+      gap: 6px;
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+
+    .element {
+      background: var(--card);
+      border: 1px solid #335b8e;
+      border-radius: 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0.5rem;
+      min-height: 80px;
+      cursor: pointer;
+      transition: transform var(--transition), background var(--transition);
+    }
+    .element:hover {
+      background: var(--hover);
+      transform: scale(1.05);
+    }
+    .element .number {
+      font-size: 0.75rem;
+    }
+    .element .symbol {
+      font-size: 1.5rem;
+      font-weight: bold;
+    }
+    .element .name {
+      font-size: 0.9rem;
+      opacity: 0.85;
+    }
+
+    /* Category color classes */
+    .alkali { background: linear-gradient(180deg, #ff7f7f, #cc4c4c); }
+    .alkaline { background: linear-gradient(180deg, #ffc27f, #cc8933); }
+    .transition { background: linear-gradient(180deg, #7f9bff, #4c6ccc); }
+    .post { background: linear-gradient(180deg, #cccccc, #999999); }
+    .metalloid { background: linear-gradient(180deg, #7fffff, #4cccc4); }
+    .nonmetal { background: linear-gradient(180deg, #7fff7f, #4ccc4c); }
+    .halogen { background: linear-gradient(180deg, #7fffd4, #4ccfa0); }
+    .noble { background: linear-gradient(180deg, #bf7fff, #8e4ccf); }
+
+    /* Modal styles */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.6);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 1rem;
+    }
+    .modal {
+      background: var(--card);
+      border-radius: 10px;
+      padding: 1.5rem;
+      max-width: 400px;
+      width: 100%;
+      position: relative;
+      box-shadow: 0 5px 15px rgba(0,0,0,0.7);
+    }
+    .modal h2 {
+      margin-bottom: 0.5rem;
+      font-size: 1.8rem;
+    }
+    .modal .details {
+      margin: 1rem 0;
+      line-height: 1.4;
+    }
+    .modal button.close-btn {
+      position: absolute;
+      top: 0.5rem;
+      right: 0.5rem;
+      background: none;
+      border: none;
+      font-size: 1.2rem;
+      cursor: pointer;
+      color: var(--text);
+    }
+    .modal button.close-btn:hover {
+      color: #ffaaaa;
+    }
+
+    /* Responsive tweaks */
+    @media (max-width: 900px) {
+      .ptable {
+        grid-template-columns: repeat(9, 1fr);
+      }
+    }
+    @media (max-width: 600px) {
+      .element {
+        min-height: 60px;
+        padding: 0.3rem;
+      }
+      .element .symbol {
+        font-size: 1.2rem;
+      }
+    }
+
+  </style>
+</head>
+<body>
+
+  <header>
+    <h1>Periodic Table Explorer</h1>
+    <div class="controls">
+      <input type="text" id="search" placeholder="Search by name, symbol or number…" />
+      <select id="categoryFilter">
+        <option value="all">All Categories</option>
+        <option value="alkali">Alkali Metals</option>
+        <option value="alkaline">Alkaline Earth Metals</option>
+        <option value="transition">Transition Metals</option>
+        <option value="post">Post-transition Metals</option>
+        <option value="metalloid">Metalloids</option>
+        <option value="nonmetal">Nonmetals</option>
+        <option value="halogen">Halogens</option>
+        <option value="noble">Noble Gases</option>
+      </select>
+    </div>
+  </header>
+
+  <main>
+    <div class="ptable" id="ptable"></div>
+  </main>
+
+  <div class="modal-backdrop" id="modalBackdrop">
+    <div class="modal" id="modal">
+      <button class="close-btn" id="modalClose">&times;</button>
+      <h2 id="modalTitle">Element Name</h2>
+      <div class="details" id="modalDetails">
+        <!-- filled dynamically -->
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Data for all elements (sample, you should expand to all 118)
+    const elementData = [
+      { number: 1, symbol: "H", name: "Hydrogen", weight: "1.008", category: "nonmetal", group: 1, period: 1 },
+      { number: 2, symbol: "He", name: "Helium", weight: "4.0026", category: "noble", group: 18, period: 1 },
+      { number: 3, symbol: "Li", name: "Lithium", weight: "6.94", category: "alkali", group: 1, period: 2 },
+      { number: 4, symbol: "Be", name: "Beryllium", weight: "9.0122", category: "alkaline", group: 2, period: 2 },
+      { number: 5, symbol: "B", name: "Boron", weight: "10.81", category: "metalloid", group: 13, period: 2 },
+      { number: 6, symbol: "C", name: "Carbon", weight: "12.011", category: "nonmetal", group: 14, period: 2 },
+      { number: 7, symbol: "N", name: "Nitrogen", weight: "14.007", category: "nonmetal", group: 15, period: 2 },
+      { number: 8, symbol: "O", name: "Oxygen", weight: "15.999", category: "nonmetal", group: 16, period: 2 },
+      { number: 9, symbol: "F", name: "Fluorine", weight: "18.998", category: "halogen", group: 17, period: 2 },
+      { number: 10, symbol: "Ne", name: "Neon", weight: "20.180", category: "noble", group: 18, period: 2 },
+      // ... you need to fill in for all 118 elements
+    ];
+
+    const ptableEl = document.getElementById('ptable');
+    const modalBackdrop = document.getElementById('modalBackdrop');
+    const modal = document.getElementById('modal');
+    const modalTitle = document.getElementById('modalTitle');
+    const modalDetails = document.getElementById('modalDetails');
+    const modalClose = document.getElementById('modalClose');
+    const searchInput = document.getElementById('search');
+    const categoryFilter = document.getElementById('categoryFilter');
+
+    function renderTable(elements) {
+      ptableEl.innerHTML = '';
+      elements.forEach(el => {
+        const div = document.createElement('div');
+        div.classList.add('element');
+        div.classList.add(el.category);  // category-based class
+        // Determine grid positioning:
+        // Use CSS custom properties to place elements (if needed) or rely on correct ordering
+        div.style.gridColumn = el.group;
+        div.style.gridRow = el.period;
+        div.innerHTML = `
+          <div class="number">${el.number}</div>
+          <div class="symbol">${el.symbol}</div>
+          <div class="name">${el.name}</div>
+        `;
+        div.addEventListener('click', () => showModal(el));
+        ptableEl.appendChild(div);
+      });
+    }
+
+    function showModal(el) {
+      modalTitle.textContent = `${el.name} (${el.symbol})`;
+      modalDetails.innerHTML = `
+        <strong>Atomic Number:</strong> ${el.number}<br>
+        <strong>Atomic Weight:</strong> ${el.weight}<br>
+        <strong>Category:</strong> ${el.category}<br>
+        <strong>Group:</strong> ${el.group}<br>
+        <strong>Period:</strong> ${el.period}
+      `;
+      modalBackdrop.style.display = 'flex';
+    }
+
+    function closeModal() {
+      modalBackdrop.style.display = 'none';
+    }
+
+    modalClose.addEventListener('click', closeModal);
+    modalBackdrop.addEventListener('click', (e) => {
+      if (e.target === modalBackdrop) closeModal();
+    });
+
+    searchInput.addEventListener('input', () => applyFilters());
+    categoryFilter.addEventListener('change', () => applyFilters());
+
+    function applyFilters() {
+      const q = searchInput.value.trim().toLowerCase();
+      const cat = categoryFilter.value;
+      const filtered = elementData.filter(el => {
+        const matchesSearch =
+          el.name.toLowerCase().includes(q) ||
+          el.symbol.toLowerCase().includes(q) ||
+          el.number.toString() === q;
+        const matchesCat = (cat === 'all') || (el.category === cat);
+        return matchesSearch && matchesCat;
+      });
+      renderTable(filtered);
+    }
+
+    // Initial render
+    renderTable(elementData);
+  </script>
+</body>
+</html>

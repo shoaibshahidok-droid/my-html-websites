@@ -1,0 +1,386 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Interactive Periodic Table</title>
+    <style>
+        :root {
+            --bg: #0f1724;
+            --card: #0b1220;
+            --accent: #06b6d4;
+            --text: #e6eef6
+        }
+
+        html,
+        body {
+            height: 100%;
+            margin: 0;
+            font-family: Inter, system-ui, Arial, Helvetica, sans-serif;
+            background: linear-gradient(180deg, #071126 0%, #071926 100%);
+            color: var(--text)
+        }
+
+        .app {
+            max-width: 1200px;
+            margin: 28px auto;
+            padding: 18px
+        }
+
+        header {
+            display: flex;
+            gap: 16px;
+            align-items: center;
+            justify-content: space-between
+        }
+
+        h1 {
+            margin: 0;
+            font-size: 20px
+        }
+
+        .controls {
+            display: flex;
+            gap: 8px;
+            align-items: center
+        }
+
+        input[type=search] {
+            padding: 8px 10px;
+            border-radius: 8px;
+            border: 1px solid rgba(255, 255, 255, 0.06);
+            background: rgba(255, 255, 255, 0.02);
+            color: var(--text);
+            min-width: 220px
+        }
+
+        select {
+            padding: 8px;
+            border-radius: 8px
+        }
+
+        /* Periodic grid */
+        .table {
+            display: grid;
+            grid-template-columns: repeat(18, 1fr);
+            gap: 6px;
+            margin-top: 18px
+        }
+
+        .element {
+            background: linear-gradient(180deg, rgba(255, 255, 255, 0.02), rgba(255, 255, 255, 0.01));
+            border-radius: 8px;
+            padding: 8px;
+            min-height: 72px;
+            position: relative;
+            cursor: pointer;
+            box-shadow: 0 4px 14px rgba(2, 6, 23, 0.6);
+            border: 1px solid rgba(255, 255, 255, 0.03);
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between
+        }
+
+        .element .num {
+            font-size: 11px;
+            opacity: 0.75
+        }
+
+        .element .sym {
+            font-size: 22px;
+            font-weight: 700
+        }
+
+        .element .name {
+            font-size: 11px;
+            opacity: 0.9
+        }
+
+        .legend {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 12px
+        }
+
+        .chip {
+            padding: 6px 10px;
+            border-radius: 999px;
+            font-size: 12px;
+            background: rgba(255, 255, 255, 0.03)
+        }
+
+        /* color groups */
+        .alkali {
+            background: linear-gradient(180deg, #1b3b1b, #123114)
+        }
+
+        .alkaline {
+            background: linear-gradient(180deg, #1b2f3b, #09282b)
+        }
+
+        .transition {
+            background: linear-gradient(180deg, #2f1b3b, #261026)
+        }
+
+        .post {
+            background: linear-gradient(180deg, #3b2a1b, #2b1f14)
+        }
+
+        .metalloid {
+            background: linear-gradient(180deg, #3b1b2a, #24121a)
+        }
+
+        .nonmetal {
+            background: linear-gradient(180deg, #12313b, #071b20)
+        }
+
+        .halogen {
+            background: linear-gradient(180deg, #3b1231, #230718)
+        }
+
+        .noble {
+            background: linear-gradient(180deg, #12313b, #081227)
+        }
+
+        /* modal */
+        .modal-back {
+            position: fixed;
+            inset: 0;
+            background: linear-gradient(0deg, rgba(2, 6, 23, 0.6), rgba(2, 6, 23, 0.6));
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 18px
+        }
+
+        .modal {
+            background: var(--card);
+            border-radius: 12px;
+            padding: 18px;
+            max-width: 720px;
+            width: 100%;
+            box-shadow: 0 12px 40px rgba(2, 6, 23, 0.8);
+            border: 1px solid rgba(255, 255, 255, 0.03)
+        }
+
+        .modal h2 {
+            margin: 0 0 6px
+        }
+
+        .modal .meta {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap
+        }
+
+        .small {
+            font-size: 13px;
+            opacity: 0.9
+        }
+
+        /* responsive */
+        @media (max-width:900px) {
+            .table {
+                grid-template-columns: repeat(9, 1fr)
+            }
+        }
+
+        @media (max-width:520px) {
+            header {
+                flex-direction: column;
+                align-items: stretch
+            }
+
+            input[type=search] {
+                width: 100%
+            }
+        }
+
+        /* utilities */
+        .hidden {
+            display: none
+        }
+    </style>
+</head>
+
+<body>
+    <div class="app">
+        <header>
+            <div>
+                <h1>Interactive Periodic Table — Demo</h1>
+                <div class="small">Click an element for details. Search by name or symbol.</div>
+            </div>
+            <div class="controls">
+                <input id="search" type="search" placeholder="Search element (name, symbol, number)..." />
+                <select id="filter">
+                    <option value="all">All categories</option>
+                    <option value="alkali">Alkali metal</option>
+                    <option value="alkaline">Alkaline earth</option>
+                    <option value="transition">Transition metal</option>
+                    <option value="metalloid">Metalloid</option>
+                    <option value="nonmetal">Nonmetal</option>
+                    <option value="halogen">Halogen</option>
+                    <option value="noble">Noble gas</option>
+                    <option value="post">Post-transition</option>
+                </select>
+            </div>
+        </header>
+
+        <div class="legend">
+            <div class="chip">Hover / click for more info</div>
+            <div class="chip">Search or filter</div>
+            <div class="chip">Responsive layout</div>
+        </div>
+
+        <main>
+            <div id="ptable" class="table" aria-label="Periodic table"></div>
+        </main>
+
+        <div id="modalBack" class="modal-back" role="dialog" aria-modal="true">
+            <div class="modal" id="modal">
+                <button id="closeBtn" style="float:right">Close</button>
+                <h2 id="m-title"></h2>
+                <div class="meta">
+                    <div class="small" id="m-number"></div>
+                    <div class="small" id="m-weight"></div>
+                    <div class="small" id="m-category"></div>
+                    <div class="small" id="m-config"></div>
+                </div>
+                <p id="m-desc" style="margin-top:12px" class="small"></p>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // Minimal demo dataset (first 36 elements). To expand: add objects to the elements array.
+        const elements = [
+            { number: 1, symbol: 'H', name: 'Hydrogen', weight: 1.008, category: 'nonmetal', group: 1, period: 1, x: 1, y: 1, config: '1s1', desc: 'Colorless, odorless gas.' },
+            { number: 2, symbol: 'He', name: 'Helium', weight: 4.0026, category: 'noble', group: 18, period: 1, x: 18, y: 1, config: '1s2', desc: 'Inert noble gas.' },
+            { number: 3, symbol: 'Li', name: 'Lithium', weight: 6.94, category: 'alkali', group: 1, period: 2, x: 1, y: 2, config: '[He] 2s1', desc: 'Soft, silvery metal.' },
+            { number: 4, symbol: 'Be', name: 'Beryllium', weight: 9.0122, category: 'alkaline', group: 2, period: 2, x: 2, y: 2, config: '[He] 2s2', desc: 'Hard, gray metal.' },
+            { number: 5, symbol: 'B', name: 'Boron', weight: 10.81, category: 'metalloid', group: 13, period: 2, x: 13, y: 2, config: '[He] 2s2 2p1', desc: '' },
+            { number: 6, symbol: 'C', name: 'Carbon', weight: 12.011, category: 'nonmetal', group: 14, period: 2, x: 14, y: 2, config: '[He] 2s2 2p2', desc: '' },
+            { number: 7, symbol: 'N', name: 'Nitrogen', weight: 14.007, category: 'nonmetal', group: 15, period: 2, x: 15, y: 2, config: '[He] 2s2 2p3', desc: '' },
+            { number: 8, symbol: 'O', name: 'Oxygen', weight: 15.999, category: 'nonmetal', group: 16, period: 2, x: 16, y: 2, config: '[He] 2s2 2p4', desc: '' },
+            { number: 9, symbol: 'F', name: 'Fluorine', weight: 18.998, category: 'halogen', group: 17, period: 2, x: 17, y: 2, config: '[He] 2s2 2p5', desc: '' },
+            { number: 10, symbol: 'Ne', name: 'Neon', weight: 20.180, category: 'noble', group: 18, period: 2, x: 18, y: 2, config: '[He] 2s2 2p6', desc: '' },
+
+            { number: 11, symbol: 'Na', name: 'Sodium', weight: 22.990, category: 'alkali', group: 1, period: 3, x: 1, y: 3, config: '[Ne] 3s1', desc: '' },
+            { number: 12, symbol: 'Mg', name: 'Magnesium', weight: 24.305, category: 'alkaline', group: 2, period: 3, x: 2, y: 3, config: '[Ne] 3s2', desc: '' },
+            { number: 13, symbol: 'Al', name: 'Aluminium', weight: 26.982, category: 'post', group: 13, period: 3, x: 13, y: 3, config: '[Ne] 3s2 3p1', desc: '' },
+            { number: 14, symbol: 'Si', name: 'Silicon', weight: 28.085, category: 'metalloid', group: 14, period: 3, x: 14, y: 3, config: '[Ne] 3s2 3p2', desc: '' },
+            { number: 15, symbol: 'P', name: 'Phosphorus', weight: 30.974, category: 'nonmetal', group: 15, period: 3, x: 15, y: 3, config: '[Ne] 3s2 3p3', desc: '' },
+            { number: 16, symbol: 'S', name: 'Sulfur', weight: 32.06, category: 'nonmetal', group: 16, period: 3, x: 16, y: 3, config: '[Ne] 3s2 3p4', desc: '' },
+            { number: 17, symbol: 'Cl', name: 'Chlorine', weight: 35.45, category: 'halogen', group: 17, period: 3, x: 17, y: 3, config: '[Ne] 3s2 3p5', desc: '' },
+            { number: 18, symbol: 'Ar', name: 'Argon', weight: 39.948, category: 'noble', group: 18, period: 3, x: 18, y: 3, config: '[Ne] 3s2 3p6', desc: '' },
+
+            { number: 19, symbol: 'K', name: 'Potassium', weight: 39.098, category: 'alkali', group: 1, period: 4, x: 1, y: 4, config: '[Ar] 4s1', desc: '' },
+            { number: 20, symbol: 'Ca', name: 'Calcium', weight: 40.078, category: 'alkaline', group: 2, period: 4, x: 2, y: 4, config: '[Ar] 4s2', desc: '' },
+            { number: 21, symbol: 'Sc', name: 'Scandium', weight: 44.956, category: 'transition', group: 3, period: 4, x: 3, y: 4, config: '[Ar] 3d1 4s2', desc: '' },
+            { number: 22, symbol: 'Ti', name: 'Titanium', weight: 47.867, category: 'transition', group: 4, period: 4, x: 4, y: 4, config: '[Ar] 3d2 4s2', desc: '' },
+            { number: 23, symbol: 'V', name: 'Vanadium', weight: 50.942, category: 'transition', group: 5, period: 4, x: 5, y: 4, config: '[Ar] 3d3 4s2', desc: '' },
+            { number: 24, symbol: 'Cr', name: 'Chromium', weight: 51.996, category: 'transition', group: 6, period: 4, x: 6, y: 4, config: '[Ar] 3d5 4s1', desc: '' },
+            { number: 25, symbol: 'Mn', name: 'Manganese', weight: 54.938, category: 'transition', group: 7, period: 4, x: 7, y: 4, config: '[Ar] 3d5 4s2', desc: '' },
+            { number: 26, symbol: 'Fe', name: 'Iron', weight: 55.845, category: 'transition', group: 8, period: 4, x: 8, y: 4, config: '[Ar] 3d6 4s2', desc: '' },
+            { number: 27, symbol: 'Co', name: 'Cobalt', weight: 58.933, category: 'transition', group: 9, period: 4, x: 9, y: 4, config: '[Ar] 3d7 4s2', desc: '' },
+            { number: 28, symbol: 'Ni', name: 'Nickel', weight: 58.693, category: 'transition', group: 10, period: 4, x: 10, y: 4, config: '[Ar] 3d8 4s2', desc: '' },
+            { number: 29, symbol: 'Cu', name: 'Copper', weight: 63.546, category: 'transition', group: 11, period: 4, x: 11, y: 4, config: '[Ar] 3d10 4s1', desc: '' },
+            { number: 30, symbol: 'Zn', name: 'Zinc', weight: 65.38, category: 'transition', group: 12, period: 4, x: 12, y: 4, config: '[Ar] 3d10 4s2', desc: '' },
+
+            { number: 31, symbol: 'Ga', name: 'Gallium', weight: 69.723, category: 'post', group: 13, period: 4, x: 13, y: 4, config: '[Ar] 3d10 4s2 4p1', desc: '' },
+            { number: 32, symbol: 'Ge', name: 'Germanium', weight: 72.630, category: 'metalloid', group: 14, period: 4, x: 14, y: 4, config: '[Ar] 3d10 4s2 4p2', desc: '' },
+            { number: 33, symbol: 'As', name: 'Arsenic', weight: 74.922, category: 'metalloid', group: 15, period: 4, x: 15, y: 4, config: '[Ar] 3d10 4s2 4p3', desc: '' },
+            { number: 34, symbol: 'Se', name: 'Selenium', weight: 78.971, category: 'nonmetal', group: 16, period: 4, x: 16, y: 4, config: '[Ar] 3d10 4s2 4p4', desc: '' },
+            { number: 35, symbol: 'Br', name: 'Bromine', weight: 79.904, category: 'halogen', group: 17, period: 4, x: 17, y: 4, config: '[Ar] 3d10 4s2 4p5', desc: '' },
+            { number: 36, symbol: 'Kr', name: 'Krypton', weight: 83.798, category: 'noble', group: 18, period: 4, x: 18, y: 4, config: '[Ar] 3d10 4s2 4p6', desc: '' }
+        ];
+
+        const ptable = document.getElementById('ptable');
+        const search = document.getElementById('search');
+        const filter = document.getElementById('filter');
+        const modalBack = document.getElementById('modalBack');
+        const modal = document.getElementById('modal');
+
+        // Build empty grid cells (18 columns x 7 rows to make layout flexible)
+        const cols = 18, rows = 7;
+        for (let r = 1; r <= rows; r++) {
+            for (let c = 1; c <= cols; c++) {
+                const spacer = document.createElement('div');
+                spacer.style.gridColumn = c;
+                spacer.style.gridRow = r;
+                spacer.className = 'spacer';
+                // leave empty — we'll place elements absolutely by grid positioning
+                ptable.appendChild(spacer);
+            }
+        }
+
+        // Helper to map category -> class
+        function catClass(cat) {
+            return ({ alkali: 'alkali', alkaline: 'alkaline', transition: 'transition', metalloid: 'metalloid', nonmetal: 'nonmetal', halogen: 'halogen', noble: 'noble', post: 'post' })[cat] || '';
+        }
+
+        function renderElements(list) {
+            // remove existing element nodes first
+            Array.from(ptable.querySelectorAll('.element')).forEach(n => n.remove());
+
+            for (const el of list) {
+                const div = document.createElement('div');
+                div.className = 'element ' + catClass(el.category);
+                div.style.gridColumn = el.x;
+                div.style.gridRow = el.y;
+                div.setAttribute('data-number', el.number);
+                div.setAttribute('data-symbol', el.symbol.toLowerCase());
+                div.setAttribute('data-name', el.name.toLowerCase());
+                div.innerHTML = `<div class="num">${el.number}</div>
+                         <div class="sym">${el.symbol}</div>
+                         <div class="name">${el.name}</div>`;
+                div.addEventListener('click', () => openModal(el));
+                ptable.appendChild(div);
+            }
+        }
+
+        function openModal(el) {
+            document.getElementById('m-title').textContent = `${el.name} (${el.symbol})`;
+            document.getElementById('m-number').textContent = `Atomic number: ${el.number}`;
+            document.getElementById('m-weight').textContent = `Atomic weight: ${el.weight}`;
+            document.getElementById('m-category').textContent = `Category: ${el.category}`;
+            document.getElementById('m-config').textContent = `Electron config: ${el.config || ''}`;
+            document.getElementById('m-desc').textContent = el.desc || '';
+            modalBack.style.display = 'flex';
+        }
+
+        document.getElementById('closeBtn').addEventListener('click', () => modalBack.style.display = 'none');
+        modalBack.addEventListener('click', (e) => { if (e.target === modalBack) modalBack.style.display = 'none' });
+
+        // basic search/filter
+        function applyFilters() {
+            const q = search.value.trim().toLowerCase();
+            const f = filter.value;
+            const filtered = elements.filter(el => {
+                if (f !== 'all' && el.category !== f) return false;
+                if (!q) return true;
+                return el.name.toLowerCase().includes(q) || el.symbol.toLowerCase().includes(q) || String(el.number) === q;
+            });
+            renderElements(filtered);
+        }
+
+        search.addEventListener('input', applyFilters);
+        filter.addEventListener('change', applyFilters);
+
+        // initial render
+        renderElements(elements);
+
+        // Small enhancement: keyboard navigation for search (press / to focus)
+        window.addEventListener('keydown', e => { if (e.key === '/') { e.preventDefault(); search.focus(); } });
+
+        // NOTE: This demo includes first 36 elements. To expand the table, append more objects to the 'elements' array with x (group) and y (period) coordinates.
+        // Example object structure:
+        // {number:47, symbol:'Ag', name:'Silver', weight:107.8682, category:'transition', group:11, period:5, x:11, y:5, config:'[Kr] 4d10 5s1', desc:'...'}
+
+    </script>
+</body>
+
+</html>
